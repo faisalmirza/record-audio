@@ -175,7 +175,7 @@ func findPartsDirs(in dir: URL) -> [URL] {
 func partsInUse(_ parts: Parts) -> Bool {
     guard let pid = parts.meta?.pid, pid > 0, pid != getpid(), kill(pid, 0) == 0 else { return false }
     let (_, cmd) = run("/bin/ps", ["-p", "\(pid)", "-o", "command="])
-    return cmd.contains("record-call")
+    return cmd.contains("record-audio")
 }
 
 /// Output path for a recovered folder; never overwrites a file.

@@ -20,7 +20,7 @@ func defaultModel() -> String? {
 }
 
 func err(_ msg: String) -> NSError {
-    NSError(domain: "record-call", code: 10, userInfo: [NSLocalizedDescriptionKey: msg])
+    NSError(domain: "record-audio", code: 10, userInfo: [NSLocalizedDescriptionKey: msg])
 }
 
 func clock(_ ms: Int) -> String {
@@ -190,7 +190,7 @@ func writeTranscript(_ inputs: [TranscriptInput], recording: URL, model: String)
 // MARK: - Inputs
 
 func makeTempDir() throws -> URL {
-    let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("record-call-\(getpid())-\(UUID().uuidString.prefix(8))")
+    let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("record-audio-\(getpid())-\(UUID().uuidString.prefix(8))")
     try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
     return tmp
 }

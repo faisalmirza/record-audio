@@ -3,16 +3,16 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>nl.faisalmirza.record-call</string>
+	<string>nl.faisalmirza.record-audio</string>
 	<key>CFBundleName</key>
-	<string>record-call</string>
+	<string>record-audio</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>record-call records your voice during a call.</string>
+	<string>record-audio records your voice from the microphone.</string>
 	<key>NSCameraUseContinuityCameraDeviceType</key>
 	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>record-call records the call audio from other participants.</string>
+	<string>record-audio records the system audio (other apps, call participants).</string>
 </dict>
 </plist>

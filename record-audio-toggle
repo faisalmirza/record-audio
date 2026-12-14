@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# record-audio-toggle — start record-audio in the background, or stop it (SIGINT,
+# it then saves the .m4a) when it is running. For Alfred / a hotkey.
+# Extra arguments go to record-audio, e.g.: record-audio-toggle --transcribe
+# Log: ~/Recordings/.record-audio.log   PID file: ~/Recordings/.record-audio.pid
+set -u
+dir="${RECORD_AUDIO_TOGGLE_DIR:-$HOME/Recordings}"
+pidf="$dir/.record-audio.pid"
+log="$dir/.record-audio.log"
+mkdir -p "$dir"
+# record-audio next to this script (Homebrew), else the one on PATH.
+rc="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/record-audio"
+[ -x "$rc" ] || rc="$(command -v record-audio)"
+
+notify() { /usr/bin/osascript -e "display notification \"$1\" with title \"record-audio\"" >/dev/null 2>&1 || true; }
+
+pid="$(cat "$pidf" 2>/dev/null || true)"
+if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o command= | grep -q record-audio; then
+    kill -INT "$pid"
+    echo "record-audio: stopping (pid $pid); it saves the recording now"
+    notify "Stopping, saving the recording..."
+    rm -f "$pidf"
+    exit 0
+fi
+
+# Start. stdin is /dev/null, so record-audio shows no menu and uses the default microphone.
+echo "=== $(date '+%Y-%m-%d %H:%M:%S') record-audio $*" >>"$log"
+nohup "$rc" "$@" </dev/null >>"$log" 2>&1 &
+echo $! >"$pidf"
+sleep 2
+if kill -0 "$(cat "$pidf")" 2>/dev/null; then
+    echo "record-audio: recording (pid $(cat "$pidf")); run record-audio-toggle again to stop"
+    notify "Recording started"
+else
+    rm -f "$pidf"
+    echo "record-audio: failed to start; see $log" >&2
+    tail -5 "$log" >&2
+    notify "Failed to start, see ~/Recordings/.record-audio.log"
+    exit 1
+fi

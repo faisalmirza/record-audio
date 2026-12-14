@@ -14,7 +14,7 @@ struct CaptureConfig {
 }
 
 final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
-    let queue = DispatchQueue(label: "record-call.samples")
+    let queue = DispatchQueue(label: "record-audio.samples")
     let timeline = Timeline()
     let system: TrackWriter
     let mic: TrackWriter
@@ -111,7 +111,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     @MainActor func start() async throws {
-        if let spec = ProcessInfo.processInfo.environment["RECORD_CALL_SYNTHETIC"] {
+        if let spec = ProcessInfo.processInfo.environment["RECORD_AUDIO_SYNTHETIC"] {
             let src = try SyntheticSource(spec: spec, recorder: self)
             synthetic = src
             micActive = src.hasMic
@@ -126,7 +126,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         let mainID = CGMainDisplayID()
         guard let display = content.displays.first(where: { $0.displayID == mainID }) ?? content.displays.first else {
-            throw NSError(domain: "record-call", code: 1, userInfo: [NSLocalizedDescriptionKey: "no display found"])
+            throw NSError(domain: "record-audio", code: 1, userInfo: [NSLocalizedDescriptionKey: "no display found"])
         }
         let filter: SCContentFilter
         if config.appQuery != nil {
@@ -202,7 +202,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         if hits.isEmpty {
             let names = Set(all.map { $0.applicationName }).sorted().joined(separator: ", ")
-            throw NSError(domain: "record-call", code: 2, userInfo: [NSLocalizedDescriptionKey:
+            throw NSError(domain: "record-audio", code: 2, userInfo: [NSLocalizedDescriptionKey:
                 "no running app matches \"\(query)\". Running apps: \(names)"])
         }
         return hits
@@ -211,7 +211,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
 
 // MARK: - Synthetic source (tests)
 
-/// RECORD_CALL_SYNTHETIC="<mic-file>:<system-file>" feeds two audio files (either
+/// RECORD_AUDIO_SYNTHETIC="<mic-file>:<system-file>" feeds two audio files (either
 /// may be empty) through the normal track path in real time, then silence.
 /// This tests levels, pause, crash recovery, mixing and transcription without
 /// capture permission.
@@ -231,7 +231,7 @@ final class SyntheticSource {
     init(spec: String, recorder: Recorder) throws {
         queue = recorder.queue
         let parts = spec.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 2 else { throw NSError(domain: "record-call", code: 3, userInfo: [NSLocalizedDescriptionKey: "RECORD_CALL_SYNTHETIC must be <mic-file>:<system-file>"]) }
+        guard parts.count == 2 else { throw NSError(domain: "record-audio", code: 3, userInfo: [NSLocalizedDescriptionKey: "RECORD_AUDIO_SYNTHETIC must be <mic-file>:<system-file>"]) }
         for (path, writer) in zip(parts, [recorder.mic, recorder.system]) where !path.isEmpty {
             let f = try AVAudioFile(forReading: URL(fileURLWithPath: path))
             guard let buf = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(f.length)) else { continue }

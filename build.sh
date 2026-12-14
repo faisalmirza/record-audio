@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Build record-call into ~/.cache/record-call/record-call (or $1).
+# Build record-audio into ~/.cache/record-audio/record-audio (or $1).
 set -euo pipefail
 src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-out="${1:-$HOME/.cache/record-call/record-call}"
-ident=nl.faisalmirza.record-call
+out="${1:-$HOME/.cache/record-audio/record-audio}"
+ident=nl.faisalmirza.record-audio
 mkdir -p "$(dirname "$out")"
 tmp="$out.tmp.$$"
 trap 'rm -f "$tmp"' EXIT
@@ -22,10 +22,10 @@ xcrun swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos15.0" \
 # password. That password is NOT a secret: it only protects a self-signed key
 # that is good for nothing but signing this local tool, and a fixed password
 # lets the build run headless, without prompts. Created once per Mac.
-KC="$HOME/Library/Keychains/record-call-signing.keychain-db"
-KC_PW="record-call-local-signing"
-CN="record-call signing"
-log="$(mktemp -t record-call-sign)"
+KC="$HOME/Library/Keychains/record-audio-signing.keychain-db"
+KC_PW="record-audio-local-signing"
+CN="record-audio signing"
+log="$(mktemp -t record-audio-sign)"
 
 cert_hash() {
     security find-certificate -a -c "$CN" -Z "$KC" 2>/dev/null | awk '/^SHA-1 hash:/ { print $3; exit }'
@@ -47,7 +47,7 @@ ensure_identity() {
     security unlock-keychain -p "$KC_PW" "$KC" || return 1
     [ -n "$(cert_hash)" ] && return 0
 
-    echo "record-call: creating the local signing identity \"$CN\" (one time)" >&2
+    echo "record-audio: creating the local signing identity \"$CN\" (one time)" >&2
     local d
     d="$(mktemp -d)"
     cat >"$d/cert.cnf" <<EOF
@@ -65,8 +65,8 @@ EOF
     /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 7300 -config "$d/cert.cnf" \
         -keyout "$d/key.pem" -out "$d/cert.pem" &&
         /usr/bin/openssl pkcs12 -export -inkey "$d/key.pem" -in "$d/cert.pem" -name "$CN" \
-            -out "$d/id.p12" -passout pass:record-call &&
-        security import "$d/id.p12" -k "$KC" -P record-call -T /usr/bin/codesign &&
+            -out "$d/id.p12" -passout pass:record-audio &&
+        security import "$d/id.p12" -k "$KC" -P record-audio -T /usr/bin/codesign &&
         security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PW" "$KC" >/dev/null
     local rc=$?
     rm -rf "$d"
@@ -96,7 +96,7 @@ if ensure_identity >>"$log" 2>&1 && sign_with_identity >>"$log" 2>&1; then
     signed=1
 fi
 if [ -z "$signed" ]; then
-    echo "record-call: warning: stable signing failed, using an ad-hoc signature" >&2
+    echo "record-audio: warning: stable signing failed, using an ad-hoc signature" >&2
     echo "  (the Screen & System Audio Recording grant is lost after this rebuild)" >&2
     sed 's/^/  /' "$log" >&2
     codesign -s - -f --identifier "$ident" "$tmp" >/dev/null 2>&1

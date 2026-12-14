@@ -1,13 +1,13 @@
-# record-call
+# record-audio
 
-Records a call's audio only — system output (the other participants) plus the
+Records audio only — system output (apps, or the other participants of a call) plus the
 microphone (you) — into one `.m4a`. No audio driver needed (ScreenCaptureKit, macOS 15+).
 
 
 ## Install
 
 ```
-brew install faisalmirza/tap/record-call
+brew install faisalmirza/tap/record-audio
 ```
 
 Needs macOS 15 (Sequoia) or later and the Xcode command line tools
@@ -24,19 +24,19 @@ curl -L -o ~/.cache/whisper-cpp/models/ggml-large-v3-turbo.bin \
 ## Usage
 
 ```
-record-call                      # menu to choose the microphone, then record
-record-call meeting.m4a          # custom output (default ~/Recordings/call-YYYY-MM-DD_HH-MM-SS.m4a)
-record-call --mic airpods        # choose the microphone by part of its name (or number)
-record-call --no-mic             # system audio only
-record-call --list-devices       # show the input devices and their numbers
-record-call --app zoom.us --stop-with-app   # only Zoom's audio; stop when Zoom quits
-record-call --transcribe         # also write <name>.md (Me / Them, with times)
-record-call --separate           # also keep <name>.mic.m4a and <name>.system.m4a
-record-call --split-stereo       # me on the left channel, them on the right
-record-call --recover            # save leftovers of a crashed or killed recording
-record-call --transcribe-only ~/Recordings/call-….m4a
-record-call --dry-run            # checks + device choice, print the plan, no recording
-record-call-toggle [options]     # start in the background / stop (for Alfred or a hotkey)
+record-audio                      # menu to choose the microphone, then record
+record-audio meeting.m4a          # custom output (default ~/Recordings/recording-YYYY-MM-DD_HH-MM-SS.m4a)
+record-audio --mic airpods        # choose the microphone by part of its name (or number)
+record-audio --no-mic             # system audio only
+record-audio --list-devices       # show the input devices and their numbers
+record-audio --app zoom.us --stop-with-app   # only Zoom's audio; stop when Zoom quits
+record-audio --transcribe         # also write <name>.md (Me / Them, with times)
+record-audio --separate           # also keep <name>.mic.m4a and <name>.system.m4a
+record-audio --split-stereo       # me on the left channel, them on the right
+record-audio --recover            # save leftovers of a crashed or killed recording
+record-audio --transcribe-only ~/Recordings/call-….m4a
+record-audio --dry-run            # checks + device choice, print the plan, no recording
+record-audio-toggle [options]     # start in the background / stop (for Alfred or a hotkey)
 ```
 
 Keys while recording: **p** or **space** = pause/resume, **q** or **Ctrl+C** = stop
@@ -47,7 +47,7 @@ Paused time is left out of the recording. A notification shows when the file is 
 
 With a terminal and no `--mic` / `--no-mic`, a numbered menu lists the input
 devices (Enter = the system default, `0` = no microphone). Without a terminal
-(`record-call-toggle`, cron) the default device is used. The device is passed by
+(`record-audio-toggle`, cron) the default device is used. The device is passed by
 its ID, so a later change of the system default does not move the recording.
 
 If the microphone disconnects (AirPods out of range), a warning is printed and
@@ -95,44 +95,44 @@ Disk use per hour of recording (the final `.m4a` is about 70 MB per hour):
 | microphone, AirPods | 24 kHz mono | 173 MB |
 
 A start warns when less than 2 GB is free, and prints a hint when leftover
-`.parts` folders exist. `record-call --recover` mixes every leftover in
+`.parts` folders exist. `record-audio --recover` mixes every leftover in
 `~/Recordings` (or `--recover <folder>`) into its `.m4a`; if that name is taken it
 writes `<name>-recovered.m4a`. A folder of a recording that is still running is
 skipped. `--recover` also accepts `--transcribe`, `--separate`, `--split-stereo`.
 
-## record-call-toggle
+## record-audio-toggle
 
-`record-call-toggle [options]` starts `record-call [options]` in the background
-(log `~/Recordings/.record-call.log`, PID file `~/Recordings/.record-call.pid`),
+`record-audio-toggle [options]` starts `record-audio [options]` in the background
+(log `~/Recordings/.record-audio.log`, PID file `~/Recordings/.record-audio.pid`),
 or sends SIGINT to the running one so that it saves. For Alfred or a hotkey:
-"Run Script" `/opt/homebrew/bin/record-call-toggle`. macOS may ask to allow the
+"Run Script" `/opt/homebrew/bin/record-audio-toggle`. macOS may ask to allow the
 launcher app (e.g. Alfred) for Screen & System Audio Recording and Microphone,
 because that app starts the process.
 
 ## Permissions
 
 macOS asks for "Screen & System Audio Recording" and "Microphone" the first
-time (for the terminal app that runs `record-call`). The Homebrew build has an
-ad-hoc code signature, so after `brew upgrade record-call` macOS can ask for
+time (for the terminal app that runs `record-audio`). The Homebrew build has an
+ad-hoc code signature, so after `brew upgrade record-audio` macOS can ask for
 Screen & System Audio Recording again: remove the old entry in System Settings →
 Privacy & Security, allow the new one, and restart the terminal.
 
 ## Build from source
 
 ```
-./build.sh ./record-call      # or: swiftc -O -o record-call *.swift (see build.sh)
+./build.sh ./record-audio      # or: swiftc -O -o record-audio *.swift (see build.sh)
 ```
 
-`build.sh` signs with a self-signed certificate "record-call signing" in its own
+`build.sh` signs with a self-signed certificate "record-audio signing" in its own
 keychain (made once per Mac, headless), so a local rebuild keeps the Screen &
 System Audio Recording grant.
 
 ## Debug and tests
 
-- `RECORD_CALL_DEBUG=1` prints the sample format of each source and the options.
-- `RECORD_CALL_SYNTHETIC=<mic-file>:<system-file>` replaces the capture with two
+- `RECORD_AUDIO_DEBUG=1` prints the sample format of each source and the options.
+- `RECORD_AUDIO_SYNTHETIC=<mic-file>:<system-file>` replaces the capture with two
   audio files played in real time (no permission needed). It tests the meters,
-  pause, crash recovery, the mix and the transcript. `RECORD_CALL_SILENCE_SECS=5`
+  pause, crash recovery, the mix and the transcript. `RECORD_AUDIO_SILENCE_SECS=5`
   shortens the silence warning time.
 
 ## License

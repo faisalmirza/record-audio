@@ -1,4 +1,4 @@
-// record-call: record a call's audio (system output + microphone) into one .m4a.
+// record-audio: record audio (system output + microphone) into one .m4a.
 //
 // Uses ScreenCaptureKit (macOS 15+): system audio via capturesAudio, the chosen
 // microphone via captureMicrophone + microphoneCaptureDeviceID. Each source is
@@ -7,7 +7,7 @@
 // mixes them into the final AAC .m4a (Mix.swift). --recover mixes leftovers of
 // a crashed run; --transcribe runs whisper-cli per track (Transcribe.swift).
 //
-// Install: brew install faisalmirza/tap/record-call. See README.md.
+// Install: brew install faisalmirza/tap/record-audio. See README.md.
 
 import AVFoundation
 import CoreGraphics
@@ -16,12 +16,12 @@ import ScreenCaptureKit
 
 setvbuf(stdout, nil, _IONBF, 0)
 
-let debugEnabled = ProcessInfo.processInfo.environment["RECORD_CALL_DEBUG"] != nil
-let syntheticMode = ProcessInfo.processInfo.environment["RECORD_CALL_SYNTHETIC"] != nil
+let debugEnabled = ProcessInfo.processInfo.environment["RECORD_AUDIO_DEBUG"] != nil
+let syntheticMode = ProcessInfo.processInfo.environment["RECORD_AUDIO_SYNTHETIC"] != nil
 
 func debugLog(_ s: String) { FileHandle.standardError.write("\(s)\n".data(using: .utf8)!) }
 
-func warn(_ msg: String) { FileHandle.standardError.write("record-call: \(msg)\n".data(using: .utf8)!) }
+func warn(_ msg: String) { FileHandle.standardError.write("record-audio: \(msg)\n".data(using: .utf8)!) }
 
 func fail(_ msg: String, code: Int32 = 1) -> Never {
     warn(msg)
@@ -30,18 +30,18 @@ func fail(_ msg: String, code: Int32 = 1) -> Never {
 
 // MARK: - CLI
 
-let recordCallVersion = "1.0.0"
+let recordAudioVersion = "1.0.0"
 
 let usageText = """
-usage: record-call [options] [output.m4a]
-       record-call --recover [folder]
-       record-call --transcribe-only <file.m4a>
-       record-call --list-devices
+usage: record-audio [options] [output.m4a]
+       record-audio --recover [folder]
+       record-audio --transcribe-only <file.m4a>
+       record-audio --list-devices
 
 Records system audio (other call participants) plus the microphone (you)
 into one AAC .m4a file. Press Ctrl+C to stop, p or space to pause/resume.
 
-  output.m4a            default: ~/Recordings/call-YYYY-MM-DD_HH-MM-SS.m4a
+  output.m4a            default: ~/Recordings/recording-YYYY-MM-DD_HH-MM-SS.m4a
   --mic <name|number>   microphone: part of the name, a number from
                         --list-devices, or "none". Without --mic (and without
                         --no-mic) a menu asks when stdin is a terminal.
@@ -103,7 +103,7 @@ func parseOptions(_ argv: [String]) -> Options {
         let a = argv[i]
         switch a {
         case "-h", "--help": usage(0)
-        case "--version": print("record-call \(recordCallVersion)"); exit(0)
+        case "--version": print("record-audio \(recordAudioVersion)"); exit(0)
         case "--separate": o.separate = true
         case "--no-mic": o.noMic = true
         case "--mic": o.micQuery = value(a)
@@ -147,7 +147,7 @@ func interactiveTerminal() -> Bool {
 
 func notify(_ text: String) {
     let esc = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-    run("/usr/bin/osascript", ["-e", "display notification \"\(esc)\" with title \"record-call\""])
+    run("/usr/bin/osascript", ["-e", "display notification \"\(esc)\" with title \"record-audio\""])
 }
 
 func hms(_ seconds: Int) -> String {
@@ -172,7 +172,7 @@ func resolveModel() -> String {
 /// WAVs), then deletes the folder. Returns the transcript inputs, if any.
 func finalize(_ parts: Parts, output: URL) -> [TranscriptInput]? {
     if let e = mix(parts, to: output, options: mixOptions) {
-        fail("\(e)\nTemp files kept in \(parts.dir.path) (retry: record-call --recover \"\(parts.dir.path)\")")
+        fail("\(e)\nTemp files kept in \(parts.dir.path) (retry: record-audio --recover \"\(parts.dir.path)\")")
     }
     if opts.separate {
         for t in parts.tracks {
@@ -260,7 +260,7 @@ let outputURL: URL = {
     }
     let df = DateFormatter()
     df.dateFormat = "yyyy-MM-dd_HH-mm-ss"
-    return recordingsDir.appendingPathComponent("call-\(df.string(from: Date())).m4a")
+    return recordingsDir.appendingPathComponent("recording-\(df.string(from: Date())).m4a")
 }()
 do {
     try fm.createDirectory(at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -269,13 +269,13 @@ if fm.fileExists(atPath: outputURL.path) { fail("output file exists: \(outputURL
 
 let baseName = outputURL.deletingPathExtension().lastPathComponent
 let partsDir = outputURL.deletingLastPathComponent().appendingPathComponent(".\(baseName).parts", isDirectory: true)
-if fm.fileExists(atPath: partsDir.path) { fail("temp folder exists: \(partsDir.path) (run: record-call --recover)") }
+if fm.fileExists(atPath: partsDir.path) { fail("temp folder exists: \(partsDir.path) (run: record-audio --recover)") }
 
 // Preflight: leftovers and disk space.
 let leftovers = Set(findPartsDirs(in: recordingsDir) + findPartsDirs(in: outputURL.deletingLastPathComponent()))
     .filter { (try? Parts.load($0)).map { !partsInUse($0) } ?? true }
 if !leftovers.isEmpty {
-    print("Note: \(leftovers.count) unfinished recording(s) found. To save them, run: record-call --recover")
+    print("Note: \(leftovers.count) unfinished recording(s) found. To save them, run: record-audio --recover")
 }
 if let free = freeBytes(outputURL.deletingLastPathComponent()), free < 2_000_000_000 {
     warn(String(format: "warning: only %.1f GB free disk space (a recording needs about 1 GB per hour)", Double(free) / 1e9))
@@ -313,7 +313,7 @@ if opts.dryRun {
 
 let permissionHelp = """
 
-    Grant the permissions to your terminal app (iTerm / Terminal) and to record-call:
+    Grant the permissions to your terminal app (iTerm / Terminal) and to record-audio:
       System Settings -> Privacy & Security -> "Screen & System Audio Recording"
       System Settings -> Privacy & Security -> "Microphone"
     Enable them in both lists, then quit and restart the terminal.
@@ -378,7 +378,7 @@ final class SourceStatus {
     init(_ label: String) { self.label = label }
 
     static let silenceDB: Float = -55
-    static let silenceSeconds: Double = Double(ProcessInfo.processInfo.environment["RECORD_CALL_SILENCE_SECS"] ?? "") ?? 30
+    static let silenceSeconds: Double = Double(ProcessInfo.processInfo.environment["RECORD_AUDIO_SILENCE_SECS"] ?? "") ?? 30
 
     func meter() -> String {
         let blocks = Array("▁▂▃▄▅▆▇█")
@@ -412,7 +412,7 @@ final class SourceStatus {
 /// Prints a one-line notice above the status line.
 func notice(_ text: String) {
     if statusOnTTY { print("\r\u{1B}[K", terminator: "") }
-    print("record-call: \(text)")
+    print("record-audio: \(text)")
 }
 
 // MARK: - Run
